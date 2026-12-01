@@ -23,7 +23,7 @@ class AboutScreen extends StatelessWidget {
               child: Image.asset(
                 'assets/images/founders.jpg',
                 width: double.infinity,
-                height: 220,
+                height: 530,
                 fit: BoxFit.cover,
               ),
             ),
