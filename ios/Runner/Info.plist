@@ -66,5 +66,17 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Faith Hospital needs camera access to capture prescription photos.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Faith Hospital needs photo library access to upload prescription images.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Faith Hospital needs permission to save prescription images.</string>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>tel</string>
+		<string>https</string>
+		<string>http</string>
+	</array>
 </dict>
 </plist>
