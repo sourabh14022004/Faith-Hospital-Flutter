@@ -69,12 +69,20 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.only(top: 32, bottom: 20),
+                padding: const EdgeInsets.only(top: 40, bottom: 24),
                 child: Image.asset(
-                  'assets/images/img.png',
-                  width: 110,
-                  height: 110,
+                  'assets/images/banner.png',
+                  width: 400,
+                  height: 100,
                   fit: BoxFit.contain,
+                  errorBuilder: (_, _, _) => const Text(
+                    'Faith Hospital',
+                    style: TextStyle(
+                      color: AppColors.white,
+                      fontSize: 28,
+                      fontFamily: AppTheme.fontLatoBold,
+                    ),
+                  ),
                 ),
               ),
               Expanded(
