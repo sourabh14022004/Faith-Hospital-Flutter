@@ -1,81 +1,59 @@
 # Faith Hospital App (`faith_hospital_app`)
 
-Flutter clone of the Faith Hospital & Institute of Medical Sciences Android app (`com.faithhospital.faith_hospital_app`), connected to the `faith-hospital-nagaland` Firebase project.
+A Flutter patient application for **Faith Hospital & Institute of Medical Sciences, Dimapur**, backed by Firebase (Authentication, Cloud Firestore, Cloud Storage, and Cloud Functions) and Razorpay payments.
 
 ## Prerequisites
 
-- **Flutter SDK**: `3.50.1` (Dart `^3.14.0`) — located on this machine at `C:\Users\sorx\develop\flutter\bin\flutter.bat`
-- **Android**: Physical Android device with **USB Debugging** enabled, or an Android Emulator (Android API 24+)
-- **Internet Access**: Required on the device for Firebase Authentication, Cloud Firestore, Firebase Storage, and Razorpay checkout
+- **Flutter SDK** (Dart `^3.14.0`)
+- **Android Studio / Xcode** with an Android device/emulator (API 24+) or iOS simulator
+- **Node.js 22** & **Firebase CLI** (for Cloud Functions)
 
-## Firebase Configuration
+## Getting Started
 
-Firebase is already configured and ready to use:
-- Android config: `android/app/google-services.json`
-- Dart options: `lib/firebase_options.dart`
-- Android application ID: `com.faithhospital.faith_hospital_app` (`android/app/build.gradle.kts`)
+1. **Install Flutter dependencies**
+   ```bash
+   flutter pub get
+   ```
 
-## How to Run
+2. **Configure Firebase**
+   - Ensure `android/app/google-services.json` and `lib/firebase_options.dart` match your Firebase project.
 
-Open PowerShell in `d:\New folder`:
+3. **Run the app**
+   ```bash
+   flutter run
+   ```
 
-### 1. Install Dependencies
-```powershell
-cd "d:\New folder"
-C:\Users\sorx\develop\flutter\bin\flutter.bat pub get
-```
-*(If `flutter` is already in your `PATH`, you can use `flutter` instead of the full `.bat` path.)*
-
-### 2. Check Connected Devices
-```powershell
-C:\Users\sorx\develop\flutter\bin\flutter.bat devices
-```
-
-### 3. Run the App on a Connected Device or Emulator
-```powershell
-C:\Users\sorx\develop\flutter\bin\flutter.bat run
-```
-Alternatively, open `d:\New folder` in **VS Code** or **Android Studio**, pick an Android device/emulator, and press **F5** / **Run** (`lib/main.dart`).
-
-### 4. Install the Pre-built Debug APK Directly
-A debug APK is located at `build/app/outputs/flutter-apk/app-debug.apk`:
-```powershell
-adb install "d:\New folder\build\app\outputs\flutter-apk\app-debug.apk"
-```
-Or copy `build/app/outputs/flutter-apk/app-debug.apk` to your Android device and open it to install.
-
-## Build & Verification Commands
+## Build & Verification
 
 - **Static analysis**:
-  ```powershell
-  C:\Users\sorx\develop\flutter\bin\flutter.bat analyze
+  ```bash
+  flutter analyze
   ```
 - **Unit & widget tests**:
-  ```powershell
-  C:\Users\sorx\develop\flutter\bin\flutter.bat test
+  ```bash
+  flutter test
   ```
-- **Build Debug APK**:
-  ```powershell
-  C:\Users\sorx\develop\flutter\bin\flutter.bat build apk --debug
-  ```
-- **Build Release APK**:
-  ```powershell
-  C:\Users\sorx\develop\flutter\bin\flutter.bat build apk --release
+- **Build APK**:
+  ```bash
+  flutter build apk --debug
+  flutter build apk --release
   ```
 
-## Cloud Function (Razorpay Capture Backend)
+## Cloud Functions (Razorpay Capture)
 
-Payment capture runs through a Firebase Cloud Function (`functions/index.js`) so the Razorpay secret key is never shipped in the mobile app.
+Payment capture runs through Firebase Cloud Functions (`functions/index.js`, `functions/razorpayCapture.js`) so the Razorpay secret key is kept server-side.
 
-To deploy the function to `faith-hospital-nagaland` (requires Firebase Blaze plan):
-```powershell
-cd "d:\New folder\functions"
+```bash
+cd functions
 npm install
-cd "d:\New folder"
+npm test
+```
+
+To deploy:
+```bash
 firebase functions:secrets:set RAZORPAY_KEY_SECRET
 firebase deploy --only functions
 ```
-*(Run `node --test "d:\New folder\functions\test\capture.test.js"` to run the Cloud Function unit tests.)*
 
 ## Project Structure
 
@@ -86,4 +64,5 @@ firebase deploy --only functions
 - `lib/navigation/` — Root route constants (`app_router.dart`) and 5-tab nested navigator (`main_tabs_screen.dart`)
 - `lib/screens/` — Auth, Home, Appointments, Orders, Events, and Account screens
 - `lib/widgets/` — Shared header, toast, loader overlay, login prompt, cached image box, and calendar picker
+- `functions/` — Firebase Cloud Functions, Razorpay capture logic, seed scripts, and Node tests
 - `assets/images/` & `assets/fonts/` — Bundled images, GIFs, and `Lato` / `Poppins` fonts
