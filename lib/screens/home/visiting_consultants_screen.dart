@@ -9,6 +9,7 @@ import '../../services/firebase_service.dart';
 import '../../widgets/app_header.dart';
 import '../../widgets/cached_image_box.dart';
 import '../../widgets/login_required_modal.dart';
+import '../../widgets/pinned_header_delegate.dart';
 import '../../widgets/user_greeting_banner.dart';
 
 class VisitingConsultantsScreen extends StatefulWidget {
@@ -102,13 +103,15 @@ class _VisitingConsultantsScreenState extends State<VisitingConsultantsScreen> {
     return Scaffold(
       backgroundColor: AppColors.scaffoldBg,
       appBar: const AppHeader(whiteBackground: true),
-      body: Column(
-        children: [
-          Container(
-            color: AppColors.white,
-            child: Column(
-              children: [
-                UserGreetingBanner(
+      body: RefreshIndicator(
+        onRefresh: () => _load(forceRefresh: true),
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            SliverToBoxAdapter(
+              child: Container(
+                color: AppColors.white,
+                child: UserGreetingBanner(
                   user: user,
                   subtitle: 'Visiting Consultants',
                   onAvatarTap: () {
@@ -119,8 +122,14 @@ class _VisitingConsultantsScreenState extends State<VisitingConsultantsScreen> {
                     }
                   },
                 ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              ),
+            ),
+            SliverPersistentHeader(
+              pinned: true,
+              delegate: PinnedHeaderDelegate(
+                height: 62,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
                   child: Container(
                     height: 46,
                     padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -147,32 +156,33 @@ class _VisitingConsultantsScreenState extends State<VisitingConsultantsScreen> {
                     ),
                   ),
                 ),
-              ],
+              ),
             ),
-          ),
-
-          Expanded(
-            child: _loading
-                ? const Center(child: CircularProgressIndicator())
-                : RefreshIndicator(
-                    onRefresh: () => _load(forceRefresh: true),
-                    child: filtered.isEmpty
-                        ? ListView(
-                            children: [
-                              const SizedBox(height: 80),
-                              Image.asset('assets/images/empty.gif', height: 170),
-                              const Center(
-                                child: Text(
-                                  'No Visiting Consultants Found',
-                                  style: TextStyle(color: AppColors.mutedSlate),
-                                ),
-                              ),
-                            ],
-                          )
-                        : ListView.builder(
-                            padding: const EdgeInsets.all(16),
-                            itemCount: filtered.length,
-                            itemBuilder: (_, idx) {
+            if (_loading)
+              const SliverFillRemaining(
+                hasScrollBody: false,
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (filtered.isEmpty)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Image.asset('assets/images/empty.gif', height: 170),
+                    const Text(
+                      'No Visiting Consultants Found',
+                      style: TextStyle(color: AppColors.mutedSlate),
+                    ),
+                  ],
+                ),
+              )
+            else
+              SliverPadding(
+                padding: const EdgeInsets.all(16),
+                sliver: SliverList.builder(
+                  itemCount: filtered.length,
+                  itemBuilder: (_, idx) {
                               final c = filtered[idx];
                               final past = _isPastVisit(c);
                               return Container(
@@ -371,9 +381,9 @@ class _VisitingConsultantsScreenState extends State<VisitingConsultantsScreen> {
                               );
                             },
                           ),
-                  ),
-          ),
-        ],
+              ),
+          ],
+        ),
       ),
     );
   }

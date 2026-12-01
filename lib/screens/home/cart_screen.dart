@@ -11,6 +11,7 @@ import '../../services/firebase_service.dart';
 import '../../services/razorpay_service.dart';
 import '../../widgets/app_header.dart';
 import '../../widgets/app_toast.dart';
+import '../../widgets/bottom_sheet_dropdown.dart';
 import '../../widgets/cached_image_box.dart';
 import '../../widgets/loader_modal.dart';
 import '../../widgets/login_required_modal.dart';
@@ -128,15 +129,15 @@ class _CartScreenState extends State<CartScreen> {
                   ),
                 ),
                 const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  initialValue: district,
+                BottomSheetDropdown<String>(
+                  value: district,
+                  hint: 'Select District',
+                  sheetTitle: 'Select District',
                   decoration: const InputDecoration(
                     labelText: 'District *',
                     border: OutlineInputBorder(),
                   ),
-                  items: AppData.districts
-                      .map((d) => DropdownMenuItem(value: d, child: Text(d)))
-                      .toList(),
+                  items: AppData.districts,
                   onChanged: (v) {
                     if (v != null) setModalState(() => district = v);
                   },

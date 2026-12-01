@@ -10,6 +10,7 @@ import '../../services/firebase_service.dart';
 import '../../services/razorpay_service.dart';
 import '../../widgets/app_header.dart';
 import '../../widgets/app_toast.dart';
+import '../../widgets/bottom_sheet_dropdown.dart';
 import '../../widgets/cached_image_box.dart';
 import '../../widgets/custom_calendar_picker.dart';
 import '../../widgets/loader_modal.dart';
@@ -134,15 +135,15 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   ),
                 ),
                 const SizedBox(height: 10),
-                DropdownButtonFormField<String>(
-                  initialValue: gender,
+                BottomSheetDropdown<String>(
+                  value: gender,
+                  hint: 'Select Gender',
+                  sheetTitle: 'Select Gender',
                   decoration: const InputDecoration(
                     labelText: 'Gender',
                     border: OutlineInputBorder(),
                   ),
-                  items: const ['Male', 'Female', 'Other']
-                      .map((g) => DropdownMenuItem(value: g, child: Text(g)))
-                      .toList(),
+                  items: const ['Male', 'Female', 'Other'],
                   onChanged: (v) {
                     if (v != null) setModalState(() => gender = v);
                   },

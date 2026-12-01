@@ -9,6 +9,7 @@ import '../../services/firebase_service.dart';
 import '../../widgets/app_header.dart';
 import '../../widgets/cached_image_box.dart';
 import '../../widgets/login_required_modal.dart';
+import '../../widgets/pinned_header_delegate.dart';
 import '../../widgets/user_greeting_banner.dart';
 
 class DoctorsScreen extends StatefulWidget {
@@ -72,13 +73,15 @@ class _DoctorsScreenState extends State<DoctorsScreen> {
     return Scaffold(
       backgroundColor: AppColors.scaffoldBg,
       appBar: const AppHeader(whiteBackground: true),
-      body: Column(
-        children: [
-          Container(
-            color: AppColors.white,
-            child: Column(
-              children: [
-                UserGreetingBanner(
+      body: RefreshIndicator(
+        onRefresh: () => _load(forceRefresh: true),
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            SliverToBoxAdapter(
+              child: Container(
+                color: AppColors.white,
+                child: UserGreetingBanner(
                   user: user,
                   subtitle: 'Book Appointment',
                   onAvatarTap: () {
@@ -89,100 +92,113 @@ class _DoctorsScreenState extends State<DoctorsScreen> {
                     }
                   },
                 ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                  child: Container(
-                    height: 46,
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    decoration: BoxDecoration(
-                      color: AppColors.white,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppColors.borderSlate),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x0A000000),
-                          blurRadius: 4,
-                          offset: Offset(0, 2),
+              ),
+            ),
+            SliverPersistentHeader(
+              pinned: true,
+              delegate: PinnedHeaderDelegate(
+                height: 118,
+                child: Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                      child: Container(
+                        height: 46,
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        decoration: BoxDecoration(
+                          color: AppColors.white,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: AppColors.borderSlate),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Color(0x0A000000),
+                              blurRadius: 4,
+                              offset: Offset(0, 2),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                    child: TextField(
-                      controller: _searchCtrl,
-                      onChanged: (_) => setState(() {}),
-                      decoration: const InputDecoration(
-                        icon: Icon(Icons.search, color: AppColors.primary),
-                        hintText: 'Search Name / Department',
-                        border: InputBorder.none,
-                      ),
-                    ),
-                  ),
-                ),
-                SizedBox(
-                  height: 42,
-                  child: ListView(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    children: pills.map((p) {
-                      final active = _selectedType == p.$1;
-                      return Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: InkWell(
-                          onTap: () => setState(() => _selectedType = p.$1),
-                          borderRadius: BorderRadius.circular(22),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 18,
-                              vertical: 8,
-                            ),
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: active ? AppColors.primary : AppColors.white,
-                              borderRadius: BorderRadius.circular(22),
-                              border: Border.all(color: AppColors.primary),
-                            ),
-                            child: Text(
-                              p.$2,
-                              style: TextStyle(
-                                fontFamily: AppTheme.fontLatoBold,
-                                fontSize: 13.5,
-                                color: active
-                                    ? AppColors.white
-                                    : AppColors.primary,
-                              ),
-                            ),
+                        child: TextField(
+                          controller: _searchCtrl,
+                          onChanged: (_) => setState(() {}),
+                          decoration: const InputDecoration(
+                            icon: Icon(Icons.search, color: AppColors.primary),
+                            hintText: 'Search Name / Department',
+                            border: InputBorder.none,
                           ),
                         ),
-                      );
-                    }).toList(),
-                  ),
-                ),
-                const SizedBox(height: 12),
-              ],
-            ),
-          ),
-
-          Expanded(
-            child: _loading
-                ? const Center(child: CircularProgressIndicator())
-                : RefreshIndicator(
-                    onRefresh: () => _load(forceRefresh: true),
-                    child: list.isEmpty
-                        ? ListView(
-                            children: [
-                              const SizedBox(height: 80),
-                              Image.asset('assets/images/empty.gif', height: 170),
-                              const Center(
+                      ),
+                    ),
+                    SizedBox(
+                      height: 42,
+                      child: ListView(
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        children: pills.map((p) {
+                          final active = _selectedType == p.$1;
+                          return Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: InkWell(
+                              onTap: () => setState(() => _selectedType = p.$1),
+                              borderRadius: BorderRadius.circular(22),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 18,
+                                  vertical: 8,
+                                ),
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: active
+                                      ? AppColors.primary
+                                      : AppColors.white,
+                                  borderRadius: BorderRadius.circular(22),
+                                  border: Border.all(color: AppColors.primary),
+                                ),
                                 child: Text(
-                                  'No Doctors Found',
-                                  style: TextStyle(color: AppColors.mutedSlate),
+                                  p.$2,
+                                  style: TextStyle(
+                                    fontFamily: AppTheme.fontLatoBold,
+                                    fontSize: 13.5,
+                                    color: active
+                                        ? AppColors.white
+                                        : AppColors.primary,
+                                  ),
                                 ),
                               ),
-                            ],
-                          )
-                        : ListView.builder(
-                            padding: const EdgeInsets.all(16),
-                            itemCount: list.length,
-                            itemBuilder: (_, idx) {
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                ),
+              ),
+            ),
+            if (_loading)
+              const SliverFillRemaining(
+                hasScrollBody: false,
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (list.isEmpty)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Image.asset('assets/images/empty.gif', height: 170),
+                    const Text(
+                      'No Doctors Found',
+                      style: TextStyle(color: AppColors.mutedSlate),
+                    ),
+                  ],
+                ),
+              )
+            else
+              SliverPadding(
+                padding: const EdgeInsets.all(16),
+                sliver: SliverList.builder(
+                  itemCount: list.length,
+                  itemBuilder: (_, idx) {
                               final doc = list[idx];
                               return Container(
                                 margin: const EdgeInsets.only(bottom: 14),
@@ -364,9 +380,9 @@ class _DoctorsScreenState extends State<DoctorsScreen> {
                               );
                             },
                           ),
-                  ),
-          ),
-        ],
+              ),
+          ],
+        ),
       ),
     );
   }

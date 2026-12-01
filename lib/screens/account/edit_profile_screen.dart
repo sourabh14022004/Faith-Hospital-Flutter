@@ -8,6 +8,7 @@ import '../../services/auth_provider.dart';
 import '../../services/firebase_service.dart';
 import '../../widgets/app_header.dart';
 import '../../widgets/app_toast.dart';
+import '../../widgets/bottom_sheet_dropdown.dart';
 import '../../widgets/cached_image_box.dart';
 import '../../widgets/custom_calendar_picker.dart';
 import '../../widgets/loader_modal.dart';
@@ -434,15 +435,15 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     ),
                     const SizedBox(height: 14),
                     const _FieldLabel('Blood Group'),
-                    DropdownButtonFormField<String>(
-                      initialValue: _bloodGroup,
+                    BottomSheetDropdown<String>(
+                      value: _bloodGroup,
+                      hint: 'Select Blood Group',
+                      sheetTitle: 'Select Blood Group',
                       decoration: _fieldDecoration(
                         hint: 'Select Blood Group',
                         icon: Icons.bloodtype_outlined,
                       ),
-                      items: AppData.bloodGroups
-                          .map((bg) => DropdownMenuItem(value: bg, child: Text(bg)))
-                          .toList(),
+                      items: AppData.bloodGroups,
                       onChanged: (v) => setState(() => _bloodGroup = v),
                     ),
                     const SizedBox(height: 14),

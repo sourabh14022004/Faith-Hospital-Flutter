@@ -12,6 +12,7 @@ import '../../services/firebase_service.dart';
 import '../../widgets/app_header.dart';
 import '../../widgets/cached_image_box.dart';
 import '../../widgets/login_required_modal.dart';
+import '../../widgets/pinned_header_delegate.dart';
 import '../../widgets/user_greeting_banner.dart';
 
 class MedicinesScreen extends StatefulWidget {
@@ -407,21 +408,33 @@ class _MedicinesScreenState extends State<MedicinesScreen> {
       appBar: const AppHeader(whiteBackground: true),
       body: Stack(
         children: [
-          Column(
-            children: [
-              UserGreetingBanner(
-                user: user,
-                subtitle: 'Order Medicines',
-                onAvatarTap: () {
-                  if (user == null || user.isGuest) {
-                    LoginRequiredModal.show(context);
-                  } else {
-                    Navigator.of(context).pushNamed(AppRoutes.profile);
-                  }
-                },
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+          RefreshIndicator(
+            onRefresh: () => _loadData(forceRefresh: true),
+            child: CustomScrollView(
+              controller: _scrollCtrl,
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                SliverToBoxAdapter(
+                  child: UserGreetingBanner(
+                    user: user,
+                    subtitle: 'Order Medicines',
+                    onAvatarTap: () {
+                      if (user == null || user.isGuest) {
+                        LoginRequiredModal.show(context);
+                      } else {
+                        Navigator.of(context).pushNamed(AppRoutes.profile);
+                      }
+                    },
+                  ),
+                ),
+                SliverPersistentHeader(
+                  pinned: true,
+                  delegate: PinnedHeaderDelegate(
+                    height: _selectedCategories.isNotEmpty ? 128 : 60,
+                    child: Column(
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
                 child: Row(
                   children: [
                     Expanded(
@@ -565,78 +578,83 @@ class _MedicinesScreenState extends State<MedicinesScreen> {
                     ],
                   ),
                 ),
+              ],
+            ),
+            ),
+          ),
 
-              Expanded(
-                child: _loading
-                    ? GridView.builder(
-                        padding: const EdgeInsets.fromLTRB(14, 6, 14, 20),
-                        itemCount: 9,
-                        gridDelegate:
-                            const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 3,
-                          mainAxisSpacing: 12,
-                          crossAxisSpacing: 10,
-                          childAspectRatio: 0.645,
+              if (_loading)
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(14, 6, 14, 20),
+                  sliver: SliverGrid.builder(
+                    itemCount: 9,
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 3,
+                      mainAxisSpacing: 12,
+                      crossAxisSpacing: 10,
+                      childAspectRatio: 0.645,
+                    ),
+                    itemBuilder: (_, _) => const _MedicineSkeletonCard(),
+                  ),
+                )
+              else if (list.isEmpty)
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Image.asset('assets/images/empty.gif', height: 160),
+                      const Text(
+                        'No Medicines Found',
+                        style: TextStyle(
+                          fontFamily: AppTheme.fontLatoBold,
+                          color: AppColors.mutedSlate,
                         ),
-                        itemBuilder: (_, _) => const _MedicineSkeletonCard(),
-                      )
-                    : RefreshIndicator(
-                        onRefresh: () => _loadData(forceRefresh: true),
-                        child: list.isEmpty
-                            ? ListView(
-                                children: [
-                                  const SizedBox(height: 80),
-                                  Image.asset('assets/images/empty.gif', height: 160),
-                                  const Center(
-                                    child: Text(
-                                      'No Medicines Found',
-                                      style: TextStyle(
-                                        fontFamily: AppTheme.fontLatoBold,
-                                        color: AppColors.mutedSlate,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              )
-                            : GridView.builder(
-                                controller: _scrollCtrl,
-                                padding: EdgeInsets.fromLTRB(
-                                  14,
-                                  6,
-                                  14,
-                                  cart.totalCount > 0 ? 86 : 20,
-                                ),
-                                itemCount: list.length + (_loadingMore ? 3 : 0),
-                                gridDelegate:
-                                    const SliverGridDelegateWithFixedCrossAxisCount(
-                                  crossAxisCount: 3,
-                                  mainAxisSpacing: 12,
-                                  crossAxisSpacing: 10,
-                                  childAspectRatio: 0.645,
-                                ),
-                                itemBuilder: (_, idx) {
-                                  if (idx >= list.length) {
-                                    return const _MedicineSkeletonCard();
-                                  }
-                                  final med = list[idx];
-                                  final qtyInCart = cart.quantityOf(med.id);
-                                  return _MedicineCard(
-                                    medicine: med,
-                                    qtyInCart: qtyInCart,
-                                    onTap: () => Navigator.of(context).pushNamed(
-                                      AppRoutes.productDetails,
-                                      arguments: med,
-                                    ),
-                                    onAdd: () => _onAddPressed(med),
-                                    onIncrement: () => cart.increment(med.id),
-                                    onDecrement: () => cart.decrement(med.id),
-                                  );
-                                },
-                              ),
                       ),
-              ),
+                    ],
+                  ),
+                )
+              else
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(
+                    14,
+                    6,
+                    14,
+                    cart.totalCount > 0 ? 86 : 20,
+                  ),
+                  sliver: SliverGrid.builder(
+                    itemCount: list.length + (_loadingMore ? 3 : 0),
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 3,
+                      mainAxisSpacing: 12,
+                      crossAxisSpacing: 10,
+                      childAspectRatio: 0.56,
+                    ),
+                    itemBuilder: (_, idx) {
+                      if (idx >= list.length) {
+                        return const _MedicineSkeletonCard();
+                      }
+                      final med = list[idx];
+                      final qtyInCart = cart.quantityOf(med.id);
+                      return _MedicineCard(
+                        medicine: med,
+                        qtyInCart: qtyInCart,
+                        onTap: () => Navigator.of(context).pushNamed(
+                          AppRoutes.productDetails,
+                          arguments: med,
+                        ),
+                        onAdd: () => _onAddPressed(med),
+                        onIncrement: () => cart.increment(med.id),
+                        onDecrement: () => cart.decrement(med.id),
+                      );
+                    },
+                  ),
+                ),
             ],
           ),
+        ),
 
           if (cart.totalCount > 0)
             Positioned(
@@ -703,7 +721,8 @@ class _MedicineSkeletonCard extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
+        AspectRatio(
+          aspectRatio: 0.92,
           child: Container(
             width: double.infinity,
             decoration: BoxDecoration(
@@ -761,7 +780,8 @@ class _MedicineCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
+          AspectRatio(
+            aspectRatio: 0.92,
             child: Stack(
               children: [
                 Container(
@@ -844,21 +864,21 @@ class _MedicineCard extends StatelessWidget {
                             )
                           : InkWell(
                               onTap: onAdd,
-                              borderRadius: BorderRadius.circular(6),
+                              borderRadius: BorderRadius.circular(8),
                               child: Container(
                                 padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 4,
+                                  horizontal: 14,
+                                  vertical: 6,
                                 ),
                                 decoration: BoxDecoration(
                                   color: AppColors.primary,
-                                  borderRadius: BorderRadius.circular(6),
+                                  borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: const Text(
                                   'ADD',
                                   style: TextStyle(
                                     fontFamily: AppTheme.fontLatoBold,
-                                    fontSize: 11.5,
+                                    fontSize: 13,
                                     color: AppColors.white,
                                   ),
                                 ),
@@ -868,25 +888,61 @@ class _MedicineCard extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 5),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Text(
+                '₹${medicine.price.toStringAsFixed(0)}',
+                style: const TextStyle(
+                  fontFamily: AppTheme.fontLatoBold,
+                  fontSize: 14.5,
+                  color: AppColors.darkText,
+                ),
+              ),
+              if (medicine.mrp > medicine.price) ...[
+                const SizedBox(width: 5),
+                Text(
+                  '₹${medicine.mrp.toStringAsFixed(0)}',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AppColors.mutedSlate,
+                    decoration: TextDecoration.lineThrough,
+                  ),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 2),
           Text(
             medicine.medicine,
-            maxLines: 1,
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
-              fontFamily: AppTheme.fontLatoBold,
-              fontSize: 12.5,
-              color: AppColors.darkText,
-            ),
-          ),
-          Text(
-            '₹${medicine.price.toStringAsFixed(0)}',
-            style: const TextStyle(
-              fontFamily: AppTheme.fontLatoBold,
               fontSize: 13,
-              color: AppColors.primary,
+              color: AppColors.darkText,
+              height: 1.2,
             ),
           ),
+          if (medicine.size.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF5EBDC),
+                borderRadius: BorderRadius.circular(4),
+              ),
+              child: Text(
+                medicine.size,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontFamily: AppTheme.fontLatoBold,
+                  fontSize: 11,
+                  color: Color(0xFF7C5A2B),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );

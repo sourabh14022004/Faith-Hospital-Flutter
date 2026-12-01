@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
@@ -8,6 +9,7 @@ import '../../services/auth_provider.dart';
 import '../../services/firebase_service.dart';
 import '../../widgets/app_header.dart';
 import '../../widgets/app_toast.dart';
+import '../../widgets/bottom_sheet_dropdown.dart';
 import '../../widgets/custom_calendar_picker.dart';
 import '../../widgets/loader_modal.dart';
 
@@ -77,9 +79,29 @@ class _AddPrescriptionScreenState extends State<AddPrescriptionScreen> {
   }
 
   Future<void> _pickPhoto(ImageSource source) async {
-    final picked = await _picker.pickImage(source: source, imageQuality: 70);
-    if (picked != null) {
-      setState(() => _imageFile = File(picked.path));
+    try {
+      final picked = await _picker.pickImage(source: source, imageQuality: 70);
+      if (picked != null && mounted) {
+        setState(() => _imageFile = File(picked.path));
+      }
+    } on PlatformException catch (e) {
+      if (!mounted) return;
+      final denied = e.code.contains('denied') || e.code.contains('access');
+      AppToast.show(
+        context,
+        denied
+            ? 'Permission denied. Please allow camera/photo access in Settings.'
+            : 'Unable to pick image: ${e.message ?? e.code}',
+        type: AppToastType.info,
+      );
+    } catch (_) {
+      if (mounted) {
+        AppToast.show(
+          context,
+          'Unable to access camera or gallery.',
+          type: AppToastType.info,
+        );
+      }
     }
   }
 
@@ -147,16 +169,15 @@ class _AddPrescriptionScreenState extends State<AddPrescriptionScreen> {
                   style: TextStyle(fontFamily: AppTheme.fontLatoBold, fontSize: 16),
                 ),
                 const SizedBox(height: 6),
-                DropdownButtonFormField<String>(
-                  initialValue: _selectedDoctor,
+                BottomSheetDropdown<String>(
+                  value: _selectedDoctor,
+                  hint: 'Choose Doctor',
+                  sheetTitle: 'Select Doctor',
                   decoration: const InputDecoration(
                     border: OutlineInputBorder(),
                     contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                   ),
-                  hint: const Text('Choose Doctor'),
-                  items: _doctors
-                      .map((d) => DropdownMenuItem(value: d, child: Text(d)))
-                      .toList(),
+                  items: _doctors,
                   onChanged: (v) => setState(() => _selectedDoctor = v),
                 ),
                 const SizedBox(height: 14),

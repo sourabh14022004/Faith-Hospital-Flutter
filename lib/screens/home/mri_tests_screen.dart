@@ -11,6 +11,7 @@ import '../../services/firebase_service.dart';
 import '../../widgets/app_header.dart';
 import '../../widgets/cached_image_box.dart';
 import '../../widgets/login_required_modal.dart';
+import '../../widgets/pinned_header_delegate.dart';
 import '../../widgets/user_greeting_banner.dart';
 
 class MriTestsScreen extends StatefulWidget {
@@ -98,13 +99,15 @@ class _MriTestsScreenState extends State<MriTestsScreen> {
     return Scaffold(
       backgroundColor: AppColors.scaffoldBg,
       appBar: const AppHeader(whiteBackground: true),
-      body: Column(
-        children: [
-          Container(
-            color: AppColors.white,
-            child: Column(
-              children: [
-                UserGreetingBanner(
+      body: RefreshIndicator(
+        onRefresh: () => _loadTests(forceRefresh: true),
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            SliverToBoxAdapter(
+              child: Container(
+                color: AppColors.white,
+                child: UserGreetingBanner(
                   user: user,
                   subtitle: 'MRI & Lab Tests',
                   onAvatarTap: () {
@@ -115,8 +118,16 @@ class _MriTestsScreenState extends State<MriTestsScreen> {
                     }
                   },
                 ),
+              ),
+            ),
+            SliverPersistentHeader(
+              pinned: true,
+              delegate: PinnedHeaderDelegate(
+                height: 118,
+                child: Column(
+                  children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
                   child: Container(
                     height: 46,
                     padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -204,48 +215,49 @@ class _MriTestsScreenState extends State<MriTestsScreen> {
                   ),
                 ),
                 const SizedBox(height: 12),
-              ],
-            ),
-          ),
-
-          // Count + active filter row
-          Padding(
-            padding: const EdgeInsets.fromLTRB(18, 12, 18, 4),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  '${list.length} Tests Available',
-                  style: const TextStyle(
-                    fontFamily: AppTheme.fontLatoBold,
-                    fontSize: 13.5,
-                    color: AppColors.mutedSlate,
-                  ),
-                ),
-                Row(
-                  children: [
-                    const Icon(Icons.tune, size: 15, color: AppColors.mutedSlate),
-                    const SizedBox(width: 4),
-                    Text(
-                      _activeCategory,
-                      style: const TextStyle(
-                        fontFamily: AppTheme.fontLatoBold,
-                        fontSize: 13.5,
-                        color: AppColors.mutedSlate,
-                      ),
-                    ),
                   ],
                 ),
-              ],
+              ),
+            ),
+
+          // Count + active filter row
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(18, 12, 18, 4),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    '${list.length} Tests Available',
+                    style: const TextStyle(
+                      fontFamily: AppTheme.fontLatoBold,
+                      fontSize: 13.5,
+                      color: AppColors.mutedSlate,
+                    ),
+                  ),
+                  Row(
+                    children: [
+                      const Icon(Icons.tune, size: 15, color: AppColors.mutedSlate),
+                      const SizedBox(width: 4),
+                      Text(
+                        _activeCategory,
+                        style: const TextStyle(
+                          fontFamily: AppTheme.fontLatoBold,
+                          fontSize: 13.5,
+                          color: AppColors.mutedSlate,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
 
-          Expanded(
-            child: RefreshIndicator(
-              onRefresh: () => _loadTests(forceRefresh: true),
-              child: ListView.builder(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
-                itemCount: list.length,
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+            sliver: SliverList.builder(
+              itemCount: list.length,
               itemBuilder: (_, idx) {
                 final test = list[idx];
                 final style = test.categoryStyle;
@@ -453,11 +465,11 @@ class _MriTestsScreenState extends State<MriTestsScreen> {
                   ),
                 );
               },
-              ),
             ),
           ),
         ],
       ),
+    ),
     );
   }
 }

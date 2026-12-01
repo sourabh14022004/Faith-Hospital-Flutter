@@ -11,6 +11,7 @@ import '../../services/auth_provider.dart';
 import '../../services/firebase_service.dart';
 import '../../widgets/app_header.dart';
 import '../../widgets/app_toast.dart';
+import '../../widgets/bottom_sheet_dropdown.dart';
 import '../../widgets/cached_image_box.dart';
 import '../../widgets/custom_calendar_picker.dart';
 import '../../widgets/loader_modal.dart';
@@ -370,16 +371,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
             style: TextStyle(fontFamily: AppTheme.fontLatoBold, fontSize: 16),
           ),
           const SizedBox(height: 6),
-          DropdownButtonFormField<String>(
-            initialValue: AppData.bloodGroups.contains(_bloodGroup) ? _bloodGroup : null,
+          BottomSheetDropdown<String>(
+            value: AppData.bloodGroups.contains(_bloodGroup) ? _bloodGroup : null,
+            hint: 'Select Blood Group',
+            sheetTitle: 'Select Blood Group',
             decoration: const InputDecoration(
               border: OutlineInputBorder(),
               contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 12),
             ),
-            hint: const Text('Select Blood Group'),
-            items: AppData.bloodGroups
-                .map((bg) => DropdownMenuItem(value: bg, child: Text(bg)))
-                .toList(),
+            items: AppData.bloodGroups,
             onChanged: (v) => setState(() => _bloodGroup = v),
           ),
           const SizedBox(height: 14),
