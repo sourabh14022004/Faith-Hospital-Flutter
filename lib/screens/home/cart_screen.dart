@@ -453,7 +453,7 @@ class _CartScreenState extends State<CartScreen> {
                         ),
                       ),
                       SizedBox(
-                        height: 98,
+                        height: 174,
                         child: ListView.builder(
                           scrollDirection: Axis.horizontal,
                           padding: const EdgeInsets.symmetric(horizontal: 18),
@@ -461,10 +461,9 @@ class _CartScreenState extends State<CartScreen> {
                           itemBuilder: (_, idx) {
                             final rec = _recommendations[idx];
                             return Container(
-                              width: 98,
-                              height: 98,
+                              width: 118,
                               margin: const EdgeInsets.only(right: 10),
-                              padding: const EdgeInsets.all(4),
+                              padding: const EdgeInsets.all(6),
                               decoration: BoxDecoration(
                                 color: AppColors.white,
                                 borderRadius: BorderRadius.circular(12),
@@ -476,13 +475,68 @@ class _CartScreenState extends State<CartScreen> {
                                   AppRoutes.productDetails,
                                   arguments: rec,
                                 ),
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(8),
-                                  child: CachedImageBox(
-                                    imageUrl: rec.primaryPhoto,
-                                    fit: BoxFit.cover,
-                                    fallbackAsset: 'assets/images/pills.png',
-                                  ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    ClipRRect(
+                                      borderRadius: BorderRadius.circular(8),
+                                      child: CachedImageBox(
+                                        imageUrl: rec.primaryPhoto,
+                                        width: double.infinity,
+                                        height: 92,
+                                        fit: BoxFit.cover,
+                                        fallbackAsset:
+                                            'assets/images/pills.png',
+                                      ),
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      rec.medicine,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontFamily: AppTheme.fontLatoBold,
+                                        fontSize: 12,
+                                        color: AppColors.darkText,
+                                        height: 1.2,
+                                      ),
+                                    ),
+                                    const Spacer(),
+                                    Row(
+                                      children: [
+                                        Text(
+                                          '₹${rec.price.toStringAsFixed(0)}',
+                                          style: const TextStyle(
+                                            fontFamily: AppTheme.fontLatoBold,
+                                            fontSize: 12.5,
+                                            color: AppColors.primary,
+                                          ),
+                                        ),
+                                        if (rec.mrp > rec.price) ...[
+                                          const SizedBox(width: 4),
+                                          Text(
+                                            '₹${rec.mrp.toStringAsFixed(0)}',
+                                            style: const TextStyle(
+                                              fontSize: 11,
+                                              color: AppColors.mutedSlate,
+                                              decoration:
+                                                  TextDecoration.lineThrough,
+                                            ),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                    if (rec.size.isNotEmpty)
+                                      Text(
+                                        rec.size,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 10.5,
+                                          color: AppColors.mutedSlate,
+                                        ),
+                                      ),
+                                  ],
                                 ),
                               ),
                             );
