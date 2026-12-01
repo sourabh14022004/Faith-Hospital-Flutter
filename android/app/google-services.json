@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "52055499074",
+    "project_id": "faith-hospital-nagaland",
+    "storage_bucket": "faith-hospital-nagaland.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:52055499074:android:5ae239388b4aa96c0a28db",
+        "android_client_info": {
+          "package_name": "com.faithhospital.faith_hospital_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBmH1aXa4ZfiSh3vu_X6ep3rGgtuFsHQbE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
