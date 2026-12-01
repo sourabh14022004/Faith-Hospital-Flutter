@@ -148,7 +148,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
       return ListView(
         children: [
           const SizedBox(height: 80),
-          Image.asset('assets/images/empty.gif', height: 170),
+          Image.asset('assets/images/empty_transparent.png', height: 170),
           const Center(
             child: Text(
               'No Appointments Found',
