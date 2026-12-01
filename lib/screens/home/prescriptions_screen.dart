@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../core/app_colors.dart';
@@ -8,7 +9,6 @@ import '../../services/auth_provider.dart';
 import '../../services/firebase_service.dart';
 import '../../widgets/app_header.dart';
 import '../../widgets/app_toast.dart';
-import '../../widgets/cached_image_box.dart';
 
 class PrescriptionsScreen extends StatefulWidget {
   const PrescriptionsScreen({super.key});
@@ -35,7 +35,14 @@ class _PrescriptionsScreenState extends State<PrescriptionsScreen> {
       final uid = context.read<AuthProvider>().user?.userID ?? '';
       if (uid.isNotEmpty) {
         final list = await _firebase.fetchPrescriptions(uid);
-        if (mounted) setState(() => _items = list);
+        if (mounted) {
+          setState(() => _items = list);
+          for (final item in list) {
+            if (item.photo.startsWith('http')) {
+              precacheImage(CachedNetworkImageProvider(item.photo), context);
+            }
+          }
+        }
       }
     } catch (_) {}
     if (mounted) setState(() => _loading = false);
@@ -51,10 +58,29 @@ class _PrescriptionsScreenState extends State<PrescriptionsScreen> {
             Center(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: CachedImageBox(
-                  imageUrl: url,
-                  width: double.infinity,
-                  fit: BoxFit.contain,
+                child: InteractiveViewer(
+                  child: url.startsWith('http')
+                      ? CachedNetworkImage(
+                          imageUrl: url,
+                          width: double.infinity,
+                          fit: BoxFit.contain,
+                          fadeInDuration: Duration.zero,
+                          placeholder: (_, _) => const Center(
+                            child: CircularProgressIndicator(
+                              color: AppColors.white,
+                            ),
+                          ),
+                          errorWidget: (_, _, _) => const Icon(
+                            Icons.broken_image_outlined,
+                            color: AppColors.white,
+                            size: 48,
+                          ),
+                        )
+                      : Image.asset(
+                          'assets/images/empty_transparent.png',
+                          width: double.infinity,
+                          fit: BoxFit.contain,
+                        ),
                 ),
               ),
             ),
