@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -7,6 +8,7 @@ import '../../core/app_theme.dart';
 import '../../models/user_model.dart';
 import '../../navigation/app_router.dart';
 import '../../services/auth_provider.dart';
+import '../../services/firebase_service.dart';
 import '../../widgets/app_header.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/cached_image_box.dart';
@@ -39,7 +41,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       _medicalHistoryCtrl.text = user.medicalHistory ?? '';
       _abhaCtrl.text = user.abha ?? '';
       if (user.birthDate != null && user.birthDate!.isNotEmpty) {
-        final parsed = DateTime.tryParse(user.birthDate!);
+        final parsed = FirebaseService.parseFlexibleDate(user.birthDate);
         if (parsed != null) {
           _birthDate = parsed;
           _birthSelected = true;
@@ -55,9 +57,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     super.dispose();
   }
 
-  int _calculateAge(String? iso) {
-    if (iso == null || iso.isEmpty) return 0;
-    final dt = DateTime.tryParse(iso);
+  int _calculateAge(String? raw) {
+    final dt = FirebaseService.parseFlexibleDate(raw);
     if (dt == null) return 0;
     final now = DateTime.now();
     int age = now.year - dt.year;
@@ -65,13 +66,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
       age--;
     }
     return age;
-  }
-
-  String _formatDob(String? iso) {
-    if (iso == null || iso.isEmpty) return 'Not set';
-    final dt = DateTime.tryParse(iso);
-    if (dt == null) return iso;
-    return DateFormat('dd-MM-yyyy').format(dt);
   }
 
   void _openDobPicker() {
@@ -106,6 +100,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
     if (!_birthSelected) {
       AppToast.show(context, 'Please select Date of Birth', type: AppToastType.info);
+      return;
+    }
+    final abha = _abhaCtrl.text.trim();
+    if (abha.isNotEmpty && !RegExp(r'^\d{14}$').hasMatch(abha)) {
+      AppToast.show(
+        context,
+        'ABHA Number must be 14 digits',
+        type: AppToastType.info,
+      );
       return;
     }
     setState(() => _saving = true);
@@ -143,7 +146,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       visible: _saving,
       child: Scaffold(
         backgroundColor: AppColors.scaffoldBg,
-        appBar: const AppHeader(),
+        appBar: const AppHeader(whiteBackground: true),
         body: SingleChildScrollView(
           padding: const EdgeInsets.all(18),
           child: showCompletedView
@@ -156,107 +159,182 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Widget _buildCompletedView(UserModel user) {
     final age = _calculateAge(user.birthDate);
+    final dobDt = FirebaseService.parseFlexibleDate(user.birthDate);
+    final dobFormatted = dobDt != null
+        ? DateFormat('dd-MM-yyyy').format(dobDt)
+        : ((user.birthDate ?? '').isEmpty ? 'Not set' : user.birthDate!);
+    final rawAbha = (user.abha ?? '').trim();
+    final abhaDisplay =
+        (rawAbha.isEmpty || rawAbha == '0') ? 'Not provided' : rawAbha;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // Top Identity & Stats Card
         Container(
           width: double.infinity,
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.symmetric(vertical: 26, horizontal: 20),
           decoration: BoxDecoration(
             color: AppColors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.borderLight),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      user.fullName,
-                      style: const TextStyle(
-                        color: AppColors.primary,
-                        fontFamily: AppTheme.fontLatoBold,
-                        fontSize: 24,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '${user.gender}${age > 0 ? ' • $age yrs' : ''}',
-                      style: const TextStyle(
-                        color: AppColors.mutedSlate,
-                        fontSize: 16,
-                      ),
-                    ),
-                  ],
-                ),
+            borderRadius: BorderRadius.circular(22),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x0D000000),
+                blurRadius: 12,
+                offset: Offset(0, 3),
               ),
+            ],
+          ),
+          child: Column(
+            children: [
               Container(
-                width: 60,
-                height: 60,
+                width: 96,
+                height: 96,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: const Color(0xFFF0F4F8),
-                  border: Border.all(color: AppColors.primary, width: 1.5),
+                  border: Border.all(color: AppColors.primary, width: 2),
                 ),
                 child: ClipOval(
                   child: CachedImageBox(
                     imageUrl: user.dataset,
-                    width: 60,
-                    height: 60,
+                    width: 96,
+                    height: 96,
                     fit: BoxFit.cover,
                     fallbackAsset: 'assets/images/user.png',
                   ),
                 ),
               ),
+              const SizedBox(height: 14),
+              Text(
+                user.fullName,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: AppColors.darkText,
+                  fontFamily: AppTheme.fontLatoBold,
+                  fontSize: 23,
+                ),
+              ),
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  Expanded(
+                    child: _ProfileStatItem(
+                      icon: Icons.history,
+                      value: age > 0 ? '$age Years' : '-',
+                      label: 'Age',
+                    ),
+                  ),
+                  Expanded(
+                    child: _ProfileStatItem(
+                      icon: Icons.child_care_outlined,
+                      value: dobFormatted,
+                      label: 'Date of Birth',
+                    ),
+                  ),
+                  Expanded(
+                    child: _ProfileStatItem(
+                      icon: Icons.water_drop_outlined,
+                      value: (user.bloodGroup ?? '').isEmpty
+                          ? '-'
+                          : user.bloodGroup!,
+                      label: 'Blood Group',
+                    ),
+                  ),
+                ],
+              ),
             ],
           ),
         ),
         const SizedBox(height: 18),
-        _InfoRowCard(label: 'Date of Birth', value: _formatDob(user.birthDate)),
-        _InfoRowCard(label: 'Blood Group', value: user.bloodGroup ?? 'Not set'),
-        _InfoRowCard(label: 'Phone', value: user.phone),
-        _InfoRowCard(label: 'Email', value: user.email),
-        _InfoRowCard(label: 'ABHA Number', value: (user.abha ?? '').isEmpty ? 'Not provided' : user.abha!),
-        _InfoRowCard(
-          label: 'Medical History',
-          value: (user.medicalHistory ?? '').isEmpty ? 'None' : user.medicalHistory!,
-        ),
-        const SizedBox(height: 16),
-        Row(
-          children: [
-            Expanded(
-              child: OutlinedButton(
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.primary,
-                  side: const BorderSide(color: AppColors.primary),
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                ),
-                onPressed: () =>
-                    Navigator.of(context).pushNamed(AppRoutes.editProfile),
-                child: const Text(
-                  'Edit Profile',
-                  style: TextStyle(fontFamily: AppTheme.fontLatoBold),
+        // Personal Details Card
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 22),
+          decoration: BoxDecoration(
+            color: AppColors.white,
+            borderRadius: BorderRadius.circular(22),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x0D000000),
+                blurRadius: 12,
+                offset: Offset(0, 3),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Personal Details',
+                style: TextStyle(
+                  fontFamily: AppTheme.fontLatoBold,
+                  fontSize: 22,
+                  color: AppColors.darkText,
                 ),
               ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: AppColors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                ),
-                onPressed: () => setState(() => _editingMedical = true),
-                child: const Text(
-                  'Update Medical Info',
-                  style: TextStyle(fontFamily: AppTheme.fontLatoBold),
+              const SizedBox(height: 18),
+              _DetailLine(
+                icon: Icons.phone_outlined,
+                label: 'Phone:',
+                value: user.phone.isEmpty ? 'Not provided' : user.phone,
+              ),
+              const SizedBox(height: 14),
+              _DetailLine(
+                icon: Icons.email_outlined,
+                label: 'Email:',
+                value: user.email.isEmpty ? 'Not provided' : user.email,
+              ),
+              const SizedBox(height: 14),
+              _DetailLine(
+                icon: Icons.badge_outlined,
+                label: 'ABHA Number:',
+                value: abhaDisplay,
+              ),
+              const Divider(height: 30, color: Color(0xFFE5E7EB)),
+              const Text(
+                'Any Existing Medical Conditions / Chronic Diseases?',
+                style: TextStyle(
+                  fontFamily: AppTheme.fontLatoBold,
+                  fontSize: 15.5,
+                  color: AppColors.darkText,
                 ),
               ),
-            ),
-          ],
+              const SizedBox(height: 8),
+              Text(
+                (user.medicalHistory ?? '').isEmpty
+                    ? 'None'
+                    : user.medicalHistory!,
+                style: const TextStyle(
+                  fontSize: 15,
+                  color: AppColors.mutedSlate,
+                ),
+              ),
+              const SizedBox(height: 22),
+              SizedBox(
+                width: double.infinity,
+                height: 50,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: AppColors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  onPressed: () =>
+                      Navigator.of(context).pushNamed(AppRoutes.editProfile),
+                  child: const Text(
+                    'Edit Details',
+                    style: TextStyle(
+                      fontFamily: AppTheme.fontLatoBold,
+                      fontSize: 16.5,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ],
     );
@@ -345,6 +423,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             controller: _abhaCtrl,
             keyboardType: TextInputType.number,
             maxLength: 14,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
             decoration: const InputDecoration(
               counterText: '',
               hintText: '14-digit ABHA Number (optional)',
@@ -412,47 +491,83 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 }
 
-class _InfoRowCard extends StatelessWidget {
-  final String label;
+class _ProfileStatItem extends StatelessWidget {
+  final IconData icon;
   final String value;
+  final String label;
 
-  const _InfoRowCard({required this.label, required this.value});
+  const _ProfileStatItem({
+    required this.icon,
+    required this.value,
+    required this.label,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.borderLight),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            label,
-            style: const TextStyle(
-              color: AppColors.mutedSlate,
-              fontFamily: AppTheme.fontLatoRegular,
-              fontSize: 15.5,
-            ),
+    return Column(
+      children: [
+        Icon(icon, size: 22, color: AppColors.darkText),
+        const SizedBox(height: 6),
+        Text(
+          value,
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            fontFamily: AppTheme.fontLatoBold,
+            fontSize: 15,
+            color: AppColors.darkText,
           ),
-          Flexible(
-            child: Text(
-              value,
-              textAlign: TextAlign.end,
+        ),
+        const SizedBox(height: 2),
+        Text(
+          label,
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            fontSize: 12.5,
+            color: AppColors.mutedSlate,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _DetailLine extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+
+  const _DetailLine({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 20, color: AppColors.darkText),
+        const SizedBox(width: 10),
+        Expanded(
+          child: RichText(
+            text: TextSpan(
               style: const TextStyle(
+                fontFamily: AppTheme.fontLatoRegular,
+                fontSize: 15,
                 color: AppColors.darkText,
-                fontFamily: AppTheme.fontLatoBold,
-                fontSize: 16,
               ),
+              children: [
+                TextSpan(
+                  text: '$label  ',
+                  style: const TextStyle(fontFamily: AppTheme.fontLatoBold),
+                ),
+                TextSpan(text: value),
+              ],
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

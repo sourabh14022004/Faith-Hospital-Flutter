@@ -59,7 +59,9 @@ class UserModel {
       dateCreated: (map['date_created'] ?? '').toString(),
       type: (map['type'] ?? 'Patient').toString(),
       isActive: map['isActive'] != false,
-      isCompleted: map['isCompleted'] == true,
+      isCompleted: map['isCompleted'] == true ||
+          ((map['bloodGroup']?.toString().trim().isNotEmpty ?? false) &&
+              (map['birthDate']?.toString().trim().isNotEmpty ?? false)),
       bloodGroup: map['bloodGroup']?.toString(),
       medicalHistory: map['medicalHistory']?.toString(),
       abha: map['abha']?.toString(),
