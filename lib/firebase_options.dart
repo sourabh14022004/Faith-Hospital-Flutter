@@ -35,11 +35,11 @@ class DefaultFirebaseOptions {
   );
 
   static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'AIzaSyBmH1aXa4ZfiSh3vu_X6ep3rGgtuFsHQbE',
-    appId: '1:52055499074:android:5ae239388b4aa96c0a28db',
+    apiKey: 'AIzaSyCDiCJN5TPQwI_VNIstWb0Orq92DLC8LAM',
+    appId: '1:52055499074:ios:1d4bec90e15e3f290a28db',
     messagingSenderId: '52055499074',
     projectId: 'faith-hospital-nagaland',
     storageBucket: 'faith-hospital-nagaland.firebasestorage.app',
-    iosBundleId: 'com.faithhospital.faith_hospital_app',
+    iosBundleId: 'com.faithhospital.faithHospitalApp',
   );
 }
