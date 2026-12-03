@@ -56,16 +56,16 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _loadHomeData() async {
     final auth = context.read<AuthProvider>();
-    await auth.refreshUserFromFirestore();
-    final results = await Future.wait([
+    final results = await Future.wait<dynamic>([
+      auth.refreshUserFromFirestore(),
       _firebase.fetchActiveBanners(),
       _firebase.checkForceUpdate(),
     ]);
     if (!mounted) return;
     setState(() {
-      _banners = results[0] as List<String>;
+      _banners = results[1] as List<String>;
       _activeBanner = 0;
-      _updateRequired = results[1] as bool;
+      _updateRequired = results[2] as bool;
     });
     _startAutoScroll();
   }

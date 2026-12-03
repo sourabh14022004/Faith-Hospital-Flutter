@@ -63,12 +63,7 @@ class _SplashScreenState extends State<SplashScreen> {
     dynamic user;
     try {
       final auth = context.read<AuthProvider>();
-      final userFuture = auth.loadFromStorage();
-      await Future.wait<void>([
-        userFuture,
-        Future<void>.delayed(const Duration(milliseconds: 700)),
-      ]);
-      user = await userFuture;
+      user = await auth.loadFromStorage();
     } catch (_) {}
     if (!mounted) return;
     if (user != null && (user.email as String).isNotEmpty) {
